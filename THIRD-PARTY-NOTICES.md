@@ -1,0 +1,7 @@
+# Third-party notices
+
+**Lean and Mathlib.** The proof imports Mathlib and uses Lean 4. Dependency versions and source locations are recorded in [the Lake manifest](formal/lake-manifest.json). Their software and notices remain with the respective projects. The publication archive contains the original proof source and lockfile. [Lean 4](https://github.com/leanprover/lean4) · [Mathlib](https://github.com/leanprover-community/mathlib4)
+
+**PDF fonts.** The PDFs contain embedded font subsets. The English and Chinese editions use Latin Modern Roman and Mono, and Latin Modern Math, under the GUST Font License. The Latin Modern text family is credited to Bogusław Jackowski and Janusz M. Nowacki. Latin Modern Math is credited to Bogusław Jackowski, Piotr Strzelczyk and Piotr Pianowski. The Chinese edition uses Fandol Song and Fang by the Fandol team (Clerk Ma and Jie Su), distributed under the GNU GPL with the font exception for embedding in documents. The documents' CC BY 4.0 license covers the original manuscript and typesetting. Each font remains subject to its own license. [Latin Modern](https://ctan.org/pkg/lm) · [Latin Modern Math](https://ctan.org/pkg/lm-math) · [Fandol](https://ctan.org/pkg/fandol)
+
+**Cited literature.** The four-dimensional matrix and its motivating question are attributed in both papers to Lerman and Zhang, Remark S3.13. All references identify the original sources. The manuscripts contain no reproduced third-party figures.

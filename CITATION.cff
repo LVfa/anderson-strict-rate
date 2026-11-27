@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Please cite the preprint when using this proof."
+type: software
+title: "A strict numerical-radius bound for windowed Anderson acceleration"
+authors:
+  - name: "LVfa"
+preferred-citation:
+  type: unpublished
+  title: "A strict numerical-radius bound for windowed Anderson acceleration"
+  authors:
+    - name: "LVfa"
+  year: 2026
+  month: 11
+  notes: "Preprint, 27 November 2026. An equivalent Simplified Chinese edition accompanies the English text."
