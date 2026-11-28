@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """Generate the standalone XeLaTeX sources from the two repository manuscripts."""
 # SPDX-License-Identifier: MIT
-from pathlib import Path
+import argparse
+import os
 import re
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from urllib.parse import urljoin
 
 ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT / "paper"
+PAPER_URL = "https://github.com/LVfa/anderson-strict-rate/blob/main/paper/"
 
 ESC = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "#": r"\#",
        "_": r"\_", "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}"}
@@ -17,24 +22,29 @@ def plain(text):
 TOKEN = re.compile(r"(\$[^\n$]+\$|" + chr(96) + r"[^" + chr(96) + r"]+" + chr(96)
                    + r"|\[[^\]\n]+\]\([^\s)]+\)|\*\*[^*]+\*\*|\*[^*]+\*)")
 
+def code(text):
+    if re.fullmatch(r"[a-f0-9]{40}", text):
+        chunks = [text[i:i+8] for i in range(0, len(text), 8)]
+    else:
+        chunks = re.split(r"(?<=[._/-])|(?<=[a-z0-9])(?=[A-Z])", text)
+    return r"\texttt{" + r"\allowbreak{}".join(plain(s) for s in chunks) + "}"
+
+
 def inline(text):
     parts = []
     for token in TOKEN.split(text):
         if token.startswith("$") and token.endswith("$"):
             parts.append(token)
         elif token.startswith(chr(96)) and token.endswith(chr(96)):
-            value = token[1:-1]
-            if re.fullmatch(r"[a-f0-9]{40}", value):
-                value = r"\allowbreak{}".join(value[i:i+8] for i in range(0, len(value), 8))
-                parts.append(r"\texttt{" + value + "}")
-            else:
-                parts.append(r"\texttt{" + plain(value) + "}")
+            parts.append(code(token[1:-1]))
         elif token.startswith("[") and "](" in token and token.endswith(")"):
             label, url = token[1:-1].split("](", 1)
             if url.startswith("https://"):
-                parts.append(r"\href{" + url + "}{" + plain(label) + "}")
+                link_text = plain(label)
             else:
-                parts.append(r"\texttt{" + plain(label) + "}")
+                url = urljoin(PAPER_URL, url)
+                link_text = code(label)
+            parts.append(r"\href{" + url + "}{" + link_text + "}")
         elif token.startswith("**") and token.endswith("**"):
             parts.append(r"\textbf{" + inline(token[2:-2]) + "}")
         elif token.startswith("*") and token.endswith("*"):
@@ -74,7 +84,7 @@ def make_tex(language):
 \setCJKmainfont[BoldFont=FandolSong-Bold.otf]{FandolSong-Regular.otf}
 \setCJKmonofont{FandolFang-Regular.otf}
 """
-    preamble += (r"\hypersetup{pdftitle={" + title + "},pdfauthor={" + author + "}}\n"
+    preamble += (r"\hypersetup{pdftitle={" + title + "},pdfauthor={" + author + "},pdflang={" + language + "}}\n"
                  + r"\title{\Large\bfseries " + title + "}\n"
                  + r"\author{" + author + "}\n" + r"\date{" + date + "}\n")
     out = [preamble, r"\begin{document}", r"\maketitle"]
@@ -101,6 +111,56 @@ def make_tex(language):
     return "\n\n".join(out) + "\n"
 
 
+def embed_gb1(cmap_path, pdf_path):
+    """Supply explicit Unicode mappings for the embedded Adobe-GB1 fonts."""
+    from pypdf import PdfReader, PdfWriter
+    from pypdf.generic import DecodedStreamObject, NameObject
+
+    data = cmap_path.read_bytes()
+    if b"/CMapName /Adobe-GB1-UCS2 def" not in data:
+        raise ValueError("Expected Adobe's Adobe-GB1-UCS2 CMap")
+    reader = PdfReader(pdf_path)
+    writer = PdfWriter(clone_from=reader)
+    fonts = {}
+    for page in writer.pages:
+        for ref in page["/Resources"]["/Font"].values():
+            font = ref.get_object()
+            descendants = font.get("/DescendantFonts")
+            if not descendants:
+                continue
+            info = descendants[0].get_object()["/CIDSystemInfo"]
+            if (info["/Registry"], info["/Ordering"]) == ("Adobe", "GB1"):
+                if font["/Encoding"] != "/Identity-H":
+                    raise ValueError("Expected direct horizontal CID encoding")
+                fonts[ref.idnum] = font
+    if not fonts:
+        raise ValueError("No Adobe-GB1 fonts in PDF")
+    missing = [font for font in fonts.values() if "/ToUnicode" not in font]
+    if not missing:
+        return
+    stream = DecodedStreamObject()
+    stream.set_data(data)
+    mapping = writer._add_object(stream.flate_encode())
+    for font in missing:
+        font[NameObject("/ToUnicode")] = mapping
+    with NamedTemporaryFile(dir=pdf_path.parent, delete=False) as output:
+        name = Path(output.name)
+        try:
+            writer.write(output)
+        except BaseException:
+            name.unlink(missing_ok=True)
+            raise
+    name.chmod(pdf_path.stat().st_mode & 0o777)
+    os.replace(name, pdf_path)
+
+
 if __name__ == "__main__":
-    for lang in ("en", "zh-Hans"):
-        (PAPER / (lang + ".tex")).write_text(make_tex(lang), encoding="utf-8")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--embed-gb1", type=Path, nargs=2, metavar=("CMAP", "PDF"),
+                        help="attach the Adobe-GB1 Unicode map to the typeset Chinese PDF")
+    args = parser.parse_args()
+    if args.embed_gb1:
+        embed_gb1(*args.embed_gb1)
+    else:
+        for lang in ("en", "zh-Hans"):
+            (PAPER / (lang + ".tex")).write_text(make_tex(lang), encoding="utf-8")

@@ -1,38 +1,39 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 set -eu
-case "$#" in
-    0) mode=build ;;
-    1) mode=$1
-       if [ "$mode" != --fresh ]; then
-           printf '%s\n' 'Usage: sh scripts/check.sh [--fresh]' >&2
-           exit 2
-       fi ;;
-    *) printf '%s\n' 'Usage: sh scripts/check.sh [--fresh]' >&2
-       exit 2 ;;
+
+case "$#:${1-}" in
+    0:|1:--fresh) ;;
+    *) printf '%s\n' 'Usage: sh scripts/check.sh [--fresh]' >&2; exit 2 ;;
 esac
 
 cd "$(dirname "$0")/../formal"
+
+lake --version
 lake build
-audit=$(lake env lean --stdin <<'LEAN'
-import Anderson
-#print axioms Anderson.General.matrix_AA_uniform
-#print axioms Anderson.General.matrix_AA_strict
-#print axioms Anderson.General.matrix_AA_residual_block
-#print axioms Anderson.General.rootFactor_of_zero
-#print axioms Anderson.anderson_four_dimensional
-#print axioms Anderson.rational_four_cycle
-#print axioms Anderson.rate_fourth_power_bracket
-LEAN
-)
-for decl in General.matrix_AA_uniform General.matrix_AA_strict \
-    General.matrix_AA_residual_block General.rootFactor_of_zero \
-    anderson_four_dimensional rational_four_cycle rate_fourth_power_bracket
-do
-    line="'Anderson.$decl' depends on axioms: [propext, Classical.choice, Quot.sound]"
-    printf '%s\n' "$audit" | grep -F -x "$line"
+audit=$(lake env lean VerifyBoundary.lean)
+printf '%s\n' "$audit"
+
+declarations=$(awk '$1 == "#print" && $2 == "axioms" { print $3 }' VerifyBoundary.lean)
+count=0
+for decl in $declarations; do
+    line="'$decl' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    if ! printf '%s\n' "$audit" | grep -Fqx "$line"; then
+        printf 'Missing or unexpected axiom report for %s\n' "$decl" >&2
+        exit 1
+    fi
+    count=$((count + 1))
 done
-if [ "$mode" = --fresh ]; then
-    lake env leanchecker --fresh Anderson.General
-    lake env leanchecker --fresh Anderson.FourCycle
+if [ "$count" -eq 0 ]; then
+    printf '%s\n' 'No axiom queries found in VerifyBoundary.lean.' >&2
+    exit 1
+fi
+printf 'Checked the axiom reports for %d declarations.\n' "$count"
+
+if [ "${1-}" = --fresh ]; then
+    for module in Anderson.Boundary Anderson.FourCycle; do
+        printf 'Replaying %s in a fresh kernel.\n' "$module"
+        lake env leanchecker --fresh "$module"
+        printf 'Fresh kernel replay passed for %s.\n' "$module"
+    done
 fi

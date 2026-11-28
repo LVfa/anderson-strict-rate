@@ -2,11 +2,11 @@
 
 **LVfa**
 
-Preprint · 27 November 2026
+Preprint · First version 27 November 2026 · Revised 28 November 2026
 
 ## Abstract
 
-For a finite real matrix $W$, we study ordinary Anderson acceleration with a fixed sliding window. If the spectral radius of $W$ is strictly smaller than its complex numerical radius $w$, and $w<1$, then for every fixed memory $m\ge1$ the worst-case asymptotic residual factor is strictly below $w$. In fact, one block length $L$ reduces the Euclidean residual by a factor at most $w^L/2$ from every index of every run. A semidefinite energy produces a candidate sequence of windows with vanishing loss. Their limiting Gram matrices force full column rank, which allows the span relation inherited from the affine window to pass to the limit without any a priori bound on the mixing coefficients. The resulting segment of unaccelerated iteration contradicts a contracting power of $W/w$. For a four-dimensional matrix specified by Lerman and Zhang, an explicit two-step energy estimate gives the factor $(18/25)(32/33)^{1/4}$. The general theorem and the explicit estimate are formalized in Lean 4.
+For a finite real matrix $W$ with complex numerical radius $0<w<1$, ordinary Anderson acceleration with fixed memory $m\ge1$ has a worst-case asymptotic residual factor strictly below $w$ exactly when no probability distribution on the phases of the eigenvalues of modulus $w$ has cosine moments $w^j$ for $1\le j\le m$. These moment constraints form a finite linear feasibility problem. If the system is feasible, a real initial residual reproduces fixed-point iteration with norm exactly $w^k$ at every step. If it is infeasible, every run satisfies a common geometric bound and a common strict block estimate in the Euclidean residual norm. The proof obtains an invariant orthogonal restriction from a finite sequence of limiting windows on which a semidefinite energy is constant. A three-dimensional example distinguishes the eigenvalue test from a test on numerical-range contacts. For a four-dimensional example of Lerman and Zhang, an explicit bound is $(18/25)(32/33)^{1/4}$. Lean 4 formalizations accompany both the general theorem and the examples.
 
 ## 1. Iteration and result
 
@@ -17,7 +17,7 @@ I_k=\{\max(0,k-m),\ldots,k\},\qquad
 y_k=P_{\operatorname{aff}\{r_j:j\in I_k\}}(0),\qquad r_{k+1}=Wy_k.
 $$
 
-Here $P$ denotes Euclidean orthogonal projection. Thus $y_0=r_0$ and $r_1=Wr_0$. Affine coefficients sum to one and may be negative. The projected vector exists uniquely even when the minimizing coefficients do not. A zero residual stays in the next window, so projecting gives zero, and induction extends the run by zeros. For an affine fixed-point map $x\mapsto Wx+b$, taking residuals of the usual undamped Anderson update gives precisely this recursion, since the coefficients sum to one.
+Here $P$ denotes Euclidean orthogonal projection. Thus $y_0=r_0$ and $r_1=Wr_0$. Affine coefficients sum to one and may be negative. The projected vector exists uniquely even when the minimizing coefficients do not. A zero residual stays in the next window, so projecting gives zero, and induction extends the run by zeros. For an affine fixed-point map $x\mapsto Wx+b$, taking residuals of the usual undamped Anderson update gives precisely this recursion, since the coefficients sum to one. Under the hypothesis $w(W)<1$, the inequality $\rho(W)\le w(W)$ makes $I-W$ invertible, so every real $r_0$ can arise from an initial iterate.
 
 Let $W_{\mathbb C}$ be the entrywise complexification, with the usual Hermitian inner product, conjugate linear in its first argument. Set
 
@@ -33,19 +33,48 @@ $$
 \left(\frac{\|r_k\|}{\|r_0\|}\right)^{1/k}.
 $$
 
-A terminating run has factor zero.
+A terminating run has factor zero. Write $\mathcal R_*(W,m)=\sup_{r_0\ne0}\mathcal R(W,m;r_0)$. For $0<w=w(W)<1$, form the finite set
 
-**Theorem 1.** Suppose $\rho(W)<w=w(W)<1$. For each fixed memory $m\ge1$ there exist $0<g<w$, $C\ge1$ and an integer $L\ge1$, depending only on $(W,m)$, such that for every initial residual and every $k\ge0$ the first two bounds below hold. The last bound is their asymptotic consequence.
+$$
+\Lambda=\{z\in\mathbb C: |z|=1,\; wz\in\sigma(W_{\mathbb C})\}.
+$$
+
+Take one variable for each distinct $z\in\Lambda$. Consider the following linear system, denoted by (M).
+
+$$
+p_z\ge0,\qquad
+\sum_{z\in\Lambda}p_z=1,\qquad
+\sum_{z\in\Lambda}p_z\operatorname{Re}(z^j)=w^j
+\quad(1\le j\le m).
+$$
+
+Since $\operatorname{Re}(z^j)=\cos(j\arg z)$, these are cosine moments. The mass equation makes (M) infeasible if $\Lambda$ is empty.
+
+**Theorem 1.** Let $0<w=w(W)<1$ and fix $m\ge1$. Then
+
+$$
+\mathcal R_*(W,m)<w
+\quad\Longleftrightarrow\quad
+\text{system (M) is infeasible}.
+$$
+
+In the infeasible case, there exist $0<g<w$, $C\ge1$ and an integer $L\ge1$, depending only on $(W,m)$, such that for every real initial residual and every $k\ge0$,
 
 $$
 \|r_k\|\le Cg^k\|r_0\|,\qquad
-\|r_{k+L}\|\le \tfrac12 w^L\|r_k\|,\qquad
-\sup_{r_0\ne0}\mathcal R(W,m;r_0)\le g<w.
+\|r_{k+L}\|\le\tfrac12 w^L\|r_k\|,\qquad
+\mathcal R_*(W,m)\le g.
 $$
 
-In particular, the normalized residual $\|r_k\|/(w^k\|r_0\|)$ tends to zero uniformly in $r_0\ne0$. The theorem gives one gap for the whole family of starting residuals. Even an individual strict factor for every start would by itself allow their supremum to equal $w$.
+In the feasible case, there is a real unit vector $v$ such that the run from $r_0=v$ has $r_k=W^kv$ and $\|r_k\|=w^k$ for every $k\ge0$. Its root factor equals $w$ and attains the supremum.
 
-Anderson introduced the mixing method for nonlinear integral equations [1]. Walker and Ni [2] formulate Anderson acceleration for fixed-point iterations and relate the full-history linear method to GMRES. Toth and Kelley [3] analyze finite-memory convergence under contraction hypotheses. De Sterck, He and Krzysik [4] derive polynomial recurrences for windowed linear problems and analyze residual patterns. Garner, Lerman and Zhang [5] study the symmetric case. For the numerical-radius comparison, Lerman and Zhang [6, Theorem 5.1] give the ceiling $w$ for ordinary runs, with a residual estimate also valid for capped runs. Their Theorem 5.4 gives a common strict improvement if the contact angles of the numerical range support no probability measure with cosine moments $w^j$ for $1\le j\le m$. Their Theorem S3.10 implies that a scaled-periodic run reaching $w$ forces $\rho(W)=w$. Remark S3.13 singles out the remaining case with $\rho(W)<w$ and feasible contact moments, including the example in Section 5. Theorem 1 covers that case for ordinary runs. The comparison uses v1, the sole version listed in the arXiv submission history on 27 November 2026.
+**Spectral-gap corollary.** If $\rho(W)<w(W)<1$, then $\Lambda$ is empty, so the uniform strict bounds hold for every fixed $m\ge1$. In particular $\|r_k\|/(w^k\|r_0\|)$ tends to zero uniformly over nonzero starts. The geometric estimate supplies one strict factor for all runs. Pointwise strict root factors alone could have supremum $w$, and convergence of the normalized residual to zero could occur at a subexponential rate.
+
+Anderson introduced the mixing method for nonlinear integral equations [1]. Walker and Ni [2] formulate Anderson acceleration for fixed-point iterations and relate the full-history linear method to GMRES. Toth and Kelley [3] analyze finite-memory convergence under contraction hypotheses. De Sterck, He and Krzysik [4] derive polynomial recurrences for windowed linear problems and analyze residual patterns. Garner, Lerman and Zhang [5] study the symmetric case.
+
+Lerman and Zhang [6, Theorem 4.1] obtain an exact eigenphase test at the scale $q=\|W\|\in(0,1)$, including a strict raw-residual block or exact reproduction of fixed-point iteration. The benchmark coincides with ours when $q=w$. Their Theorem 5.1 gives the numerical-radius ceiling, with a residual estimate also valid for capped runs. At scale $w$, their Theorem 5.4 gives uniform strict improvement when the moments are infeasible on the entire set of numerical-range contacts with the circle of radius $w$. That set contains the points $wz$ for $z\in\Lambda$ and may contain others.
+
+Theorem S3.7 of [6] gives exact reproduction on an invariant subspace where $W=wU$, $U$ is orthogonal and its phases carry the required moments. Theorem S3.10 establishes the corresponding finite-order structure for scaled-periodic runs attaining $w$. Remark S3.13 gives the four-dimensional example in Section 5 with $\rho(W)<w$ and feasible contact moments. The finite-block argument below applies to all runs and produces an actual invariant orthogonal restriction when a uniform gap fails. We compare with arXiv v1, the only version listed on 28 November 2026.
 
 ## 2. Projection and energy
 
@@ -99,16 +128,23 @@ E(u_i)-E(u_{i+1})=
 \left\langle (u_i,u_{i+1}),K(u_i,u_{i+1})\right\rangle.
 $$
 
-Indeed, test the certificate at $(x,Ax/2)$ and use $S\preceq 2I$ for the middle bound. The last identity follows from the first window relation at $j=i$. Cauchy–Schwarz also gives $\|u_{i+1}\|\le\|Au_i\|$. Since $\rho(A)<1$, the complex Gelfand formula gives a positive integer $p$ with $\|A_{\mathbb C}^{\,p}\|<1$. Its restriction to the isometrically embedded real space has $\|A^p\|<1$.
+Indeed, test the certificate at $(x,Ax/2)$ and use $S\preceq 2I$ for the middle bound. The last identity follows from the first window relation at $j=i$. Cauchy–Schwarz also gives $\|u_{i+1}\|\le\|Au_i\|$. Energy monotonicity now yields a global residual estimate. For $n\ge0$,
+
+$$
+\|r_{n+1}\|^2=w^{2(n+1)}\|Au_n\|^2
+\le2w^{2(n+1)}E(u_0)
+\le4w^{2(n+1)}\|r_0\|^2.
+$$
+
+Consequently $\|r_k\|\le2w^k\|r_0\|$ for all $k\ge0$, and $\mathcal R_*(W,m)\le w$. This estimate uses only $w>0$ and the ordinary projection rule.
 
 ## 3. A finite block and its limiting windows
 
-**Lemma 3.** Fix any positive integer $p$ with $\|A^p\|<1$. For $N=m+p+2$ there is a single $0<\eta<1$ such that every sequence satisfying the two window relations of Section 2 obeys
+**Lemma 3.** If (M) is infeasible, set $p=d+1$ and $N=m+p+2=m+d+3$. There is a single $0<\eta<1$ such that every sequence satisfying the two window relations of Section 2 obeys
 
 $$
-E(u_{k+N})\le\eta E(u_k)\qquad(k\ge0),\qquad N=m+p+2.
+E(u_{k+N})\le\eta E(u_k)\qquad(k\ge0).
 $$
-
 
 **Proof.** First normalize the initial energy to one. If no common $\eta$ works at index zero, choose sequences satisfying the window relations, indexed by $\nu$, for which $E(u_N^{(\nu)})\to1$. Monotonicity forces every intermediate energy to tend to one. The first vector can be unbounded because $E$ is semidefinite. Each successor satisfies $\|u_{j+1}^{(\nu)}\|^2\le2E(u_j^{(\nu)})\le2$. Extract a common subsequence of the finite list from $u_1^{(\nu)}$ through $u_N^{(\nu)}$. Denote its limits by $e_j$, indexed with $e_0=\lim_\nu u_1^{(\nu)}$. Then $E(e_j)=1$ for $0\le j\le m+p+1$. Orthogonality passes to the limit by continuity.
 
@@ -136,11 +172,41 @@ The largest index used is $b+m+2\le m+p+1$. Adding the two identities and using 
 
 We now pass the span relation to the limit. If columns $a_0^{(\nu)},\ldots,a_m^{(\nu)}$ converge to independent columns $a_0,\ldots,a_m$, and $z^{(\nu)}$ in their respective spans converges to $z$, then $z$ belongs to the limiting span. Otherwise $(a_0,\ldots,a_m,z)$ is independent. Its Gram determinant is positive and stays positive for all sufficiently large $\nu$, contradicting the dependence of the augmented columns at every $\nu$. This argument uses no estimates on coefficients. Applied to the shifted windows with limit columns $Ae_{b+j}$, it gives $x=e_{b+m+1}\in S(V)$. Also $x=f_m\in V$. Take $v\in V$ with $Sv=x$. Projecting onto $V$ gives $v=x$, hence $Sx=x$. The first kernel equation therefore gives $e_{b+m+1}=Ae_{b+m}$.
 
-Iterating for $b=0,\ldots,p-1$ yields $e_{m+p}=A^p e_m$. Both vectors have norm one since $m\ge1$, contradicting $\|A^p\|<1$. This proves a common $\eta$ on the energy-one slice. For a tail starting at $k$ with positive energy, shift the sequence and divide by $\sqrt{E(u_k)}$. For zero energy, monotonicity gives the bound directly. This proves Lemma 3.
+The Gram window at $b=0$ has $m+1$ independent vectors in $\mathbb R^d$. If $m\ge d$, this is already a contradiction. Suppose then that $m<d$. Set $v=e_{m+1}$ and $x_i=e_{m+1+i}$ for $0\le i\le d$. Applying the preceding argument at offsets $b=0,\ldots,d$ gives
 
-## 4. Returning to the residual norm
+$$
+Sx_i=x_i\quad(0\le i\le d),\qquad
+Ax_i=x_{i+1}\quad(0\le i<d).
+$$
 
-Iterating Lemma 3 and using monotonicity between block endpoints gives $E(u_n)\le\eta^{\lfloor n/N\rfloor}E(u_0)$. Combining $u_0=r_0$, $\|Au_n\|^2\le2E(u_n)$ and $E(u_0)\le2\|r_0\|^2$ gives
+In particular $x_i=A^iv$ through $i=d$. For $0\le i<d$, apply the second kernel equation at $j=m+1+i$. It gives $A^\top A x_i=(2I-S)x_i=x_i$. Define the cyclic subspace
+
+$$
+V_c=\operatorname{span}\{v,Av,\ldots,A^{d-1}v\}.
+$$
+
+To see that $V_c$ is invariant, choose the first $t\le d$ at which $A^tv$ lies in the span of the earlier powers. Such a $t$ exists by dimension. That earlier span maps into itself, contains $v$ since $\|v\|=1$, and therefore contains every power applied to $v$. It equals $V_c$. As $A^\top A$ fixes each generator of $V_c$, the restriction $A|_{V_c}$ preserves inner products. An isometry of a finite-dimensional space into itself is onto. Thus the restriction is orthogonal.
+
+The offset $b=m$ is available since $m<d<p$. Its Gram entries with indices $(j,0)$ give
+
+$$
+\langle v,A^jv\rangle=\langle e_{m+1},e_{m+j+1}\rangle=w^j
+\qquad(1\le j\le m).
+$$
+
+Complexify $V_c$. Its restricted operator $U$ is unitary. Each eigenvalue $z$ of $U$ has modulus one, and its eigenvector is also an eigenvector of $A_{\mathbb C}$, so $z\in\Lambda$. For each such $z$ let $P_z$ be the orthogonal projection onto its eigenspace and let $p_z=\|P_zv\|^2$, setting all other weights on $\Lambda$ to zero. The unitary spectral theorem gives $\sum_z p_z=\|v\|^2=1$ and
+
+$$
+\langle v,A^jv\rangle
+=\operatorname{Re}\langle v,U^jv\rangle_{\mathbb C}
+=\sum_z p_z\operatorname{Re}(z^j).
+$$
+
+These weights solve (M), contradicting the hypothesis. We have obtained a common $\eta$ on the energy-one slice. For a tail starting at $k$ with $E(u_k)>0$, shift the sequence by $k$ and divide by $\sqrt{E(u_k)}$. Both window relations are preserved. If $E(u_k)=0$, all subsequent energies are zero by monotonicity. This proves Lemma 3.
+
+## 4. Strict rates and equality trajectories
+
+**Infeasible moments.** Iterating Lemma 3 and using monotonicity between block endpoints gives $E(u_n)\le\eta^{\lfloor n/N\rfloor}E(u_0)$. Combining $u_0=r_0$, $\|Au_n\|^2\le2E(u_n)$ and $E(u_0)\le2\|r_0\|^2$ gives
 
 $$
 \|r_{n+1}\|\le 2w^{n+1}\eta^{\lfloor n/N\rfloor/2}\|r_0\|,\qquad
@@ -149,11 +215,53 @@ $$
 
 Since $N\lfloor n/N\rfloor\ge n+1-N$, this gives $\|r_k\|\le Cg^k\|r_0\|$, including $k=0$. Taking $k$th roots gives the common asymptotic bound.
 
-For the raw block, choose any integer $q\ge1$ with $\eta^q<1/16$ and set $L=Nq+1$. Starting the energy estimate at any $k$ gives $\|Au_{k+Nq}\|^2\le4\eta^q\|u_k\|^2$. Multiplication by $w^{k+Nq+1}$ after taking square roots gives the bound $w^L\|y_k\|/2\le w^L\|r_k\|/2$. The last inequality holds because $r_k$ belongs to the affine window. This proves Theorem 1.
+For the raw block, choose any integer $q\ge1$ with $\eta^q<1/16$ and set $L=Nq+1$. Starting the energy estimate at any $k$ gives $\|Au_{k+Nq}\|^2\le4\eta^q\|u_k\|^2$. Multiplication by $w^{k+Nq+1}$ after taking square roots gives the bound $w^L\|y_k\|/2\le w^L\|r_k\|/2$. The last inequality holds because $r_k$ belongs to the affine window.
 
-## 5. An explicit four-dimensional bound
+**Feasible moments.** Suppose (M) has weights $p_z$, and write $T=A_{\mathbb C}$. Each phase eigenspace at $|z|=1$ reduces $T$. Indeed, the numerical-radius inequality implies that the Hermitian matrix
 
-Consider the example in [6, Remark S3.13],
+$$
+H_z=I-\tfrac12(\bar z T+zT^*)
+$$
+
+is positive semidefinite. If $Th=zh$, then $\langle h,H_zh\rangle_{\mathbb C}=0$, hence $H_zh=0$ and $T^*h=\bar z h$. For $Tg=ug$ this gives $u\langle h,g\rangle_{\mathbb C}=z\langle h,g\rangle_{\mathbb C}$. Eigenspaces corresponding to distinct unit phases are therefore orthogonal.
+
+Because $W$ is real, $\Lambda$ is closed under conjugation. Replace the given weights by $a_z=(p_z+p_{\bar z})/2$. This preserves the mass and every cosine moment, including when only one member of a conjugate pair initially has positive weight. For each $z$ with $a_z>0$, choose a unit eigenvector $h_z$. Choose $h_{\bar z}=\bar h_z$ for each nonreal pair, and choose $h_z$ real when $z=\pm1$. These choices are possible by conjugation, taking a nonzero real or imaginary part of an eigenvector at a real eigenvalue. The unit vectors chosen for distinct phases are orthogonal. Consequently the vector
+
+$$
+v=\sum_{a_z>0}\sqrt{a_z}\,h_z
+$$
+
+is fixed by conjugation and is a real unit vector. Writing $v_i=A^iv$, orthogonality of the modes gives for all $i,j\ge0$
+
+$$
+\langle v_i,v_{i+j}\rangle
+=\sum_z a_z\operatorname{Re}(z^j).
+$$
+
+In particular $\|v_i\|=1$, and the right-hand side equals $w^j$ for $1\le j\le m$. Let $R_k=w^kv_k$. For every $t\in I_k$, including all startup windows,
+
+$$
+\langle R_k,R_t\rangle
+=w^{k+t}\langle v_t,v_k\rangle
+=w^{k+t}w^{k-t}=w^{2k}=\|R_k\|^2.
+$$
+
+Thus $R_k$ belongs to the affine window of $R_t$ and is orthogonal to its direction space, which is spanned by the differences $R_t-R_k$. The minimum-norm point of that window is $R_k$. Starting with $r_0=v$, induction gives $y_k=r_k=R_k$ and $r_{k+1}=WR_k=R_{k+1}$ at every step. In particular $r_1=Wv$, and the argument permits repeated or dependent vectors in the window. Hence the root factor equals $w$. The ceiling in Section 2 identifies it with $\mathcal R_*(W,m)$ and completes the proof of Theorem 1.
+
+## 5. Two examples
+
+**A three-dimensional separation.** Let $m=1$ and set
+
+$$
+W=[1/2]\oplus
+\begin{pmatrix}-1/4&-1/2\\0&-1/4\end{pmatrix}.
+$$
+
+On a complex unit pair $(s,t)$ the second block has Rayleigh value $-1/4-\bar s t/2$. Since $\bar s t$ fills the disk of radius $1/2$, the block has numerical range the disk of radius $1/4$ centered at $-1/4$. The direct sum has numerical range the convex hull of this disk and $1/2$ by splitting a unit vector between the two blocks. The block disk touches the circle $|z|=1/2$ only at $-1/2$. Strict convexity of the closed disk $|z|\le1/2$ puts each open segment from $1/2$ to the block disk in its interior. Thus $w=1/2$, and its only contact points are $1/2$ and $-1/2$. The masses $3/4,1/4$ at phases $+1,-1$ give first cosine moment $1/2$ on the contact set.
+
+The eigenvalues are $1/2$ and $-1/4$. Hence $\rho(W)=w$, $\Lambda=\{1\}$, and every probability distribution on $\Lambda$ has first cosine moment $1$. Theorem 1 gives $\mathcal R_*(W,1)<1/2$, with normalized energy block length $N=7$. The third coordinate vector satisfies $\|We_3\|^2=5/16>1/4$, so an estimate at the operator-norm scale uses a larger benchmark. The value of $\eta$ for this example and the optimal root factor are not computed here.
+
+**The four-dimensional example.** Consider the example in [6, Remark S3.13],
 
 $$
 B=\begin{pmatrix}a&2a\\0&a\end{pmatrix},\qquad
@@ -218,16 +326,18 @@ The projection is homogeneous under a common nonzero scalar, so the window pair 
 
 ## 6. Scope and formal verification
 
-The results concern exact arithmetic, finite-dimensional real matrices, and unrestricted affine least squares in the Euclidean norm. A prescribed memory $m$ is held fixed, and both $g$ and $L$ may depend on $W,m$. The general proof establishes existence through compactness. It allows $\|W\|\ge1$ and imposes no upper bound on the coefficients. It gives a comparison with $w(W)$. The factor can exceed $\rho(W)$, as illustrated in [6, Example 5.3]. Damping, coefficient caps, inexact solves, nonlinear maps, and the boundary $\rho(W)=w(W)$ require separate analysis.
+The theorem concerns exact arithmetic, finite real matrices, the Euclidean inner product and an unrestricted affine least-squares problem with fixed memory. It requires $0<w(W)<1$ and permits $\|W\|\ge1$. The strict bound compares with $w(W)$. The root factor can exceed $\rho(W)$, as in [6, Example 5.3]. The proof gives $N=m+d+3$ for the normalized energy and $L=Nq+1$ for the raw residual, where $\eta^q<1/16$. Compactness establishes the existence of $\eta=\eta(W,m)\in(0,1)$ for the chosen certificate. Determining the best factor or a numerical margin for general input is a further problem. Damping, coefficient caps, approximate least-squares solves and nonlinear updates fall outside Theorem 1.
 
-The accompanying Lean sources define the actual iteration by affine projection, with separate declarations for the startup window and absorption at zero. The general statements use the complexified numerical radius and Mathlib's complex matrix spectral radius. All Lean filenames below are under `formal/Anderson/`.
+The Lean development uses a finite real matrix and its entrywise complexification. All modules linked below are under `formal/Anderson/`. The formalization of the converse groups a conjugate pair by its real part and combines the two weights, which gives the same real moments as symmetrization in Section 4.
 
-- The iteration, residual restoration and stopping convention are in [GeneralRun.lean](../formal/Anderson/GeneralRun.lean). The full statement `matrix_AA_uniform`, the strict bound `matrix_AA_strict`, the Euclidean bound `matrix_AA_residual_block`, `window_indices` and `rootFactor_of_zero` are in [General.lean](../formal/Anderson/General.lean).
-- The Fourier inequality, the real Ando certificate and the contracting power are in [GeneralFourier.lean](../formal/Anderson/GeneralFourier.lean), [GeneralStorage.lean](../formal/Anderson/GeneralStorage.lean) and [GeneralSpectrum.lean](../formal/Anderson/GeneralSpectrum.lean).
-- The energy, Gram argument, full-rank limit, finite rigidity, uniform energy block and root estimate are in [GeneralEnergy.lean](../formal/Anderson/GeneralEnergy.lean), [GeneralGram.lean](../formal/Anderson/GeneralGram.lean), [GeneralLimit.lean](../formal/Anderson/GeneralLimit.lean), [GeneralRigidity.lean](../formal/Anderson/GeneralRigidity.lean), [GeneralCompact.lean](../formal/Anderson/GeneralCompact.lean) and [GeneralRate.lean](../formal/Anderson/GeneralRate.lean).
-- The coordinate certificate, connection to AA(1), and exact fourth-root bound are in [Certificate.lean](../formal/Anderson/Certificate.lean), [Iteration.lean](../formal/Anderson/Iteration.lean) and [Asymptotic.lean](../formal/Anderson/Asymptotic.lean). The rational cycle is checked in [FourCycle.lean](../formal/Anderson/FourCycle.lean). Proposition 4's proof uses a shorter quadratic estimate with the same loss constant.
+- The recurrence, projection, startup window and zero extension are in [GeneralRun.lean](../formal/Anderson/GeneralRun.lean) and [General.lean](../formal/Anderson/General.lean). Natural-number subtraction repeats $r_0$ in the short windows and preserves their affine hull. The latter file also contains the spectral-gap theorem from the first version.
+- [BoundaryLiteral.lean](../formal/Anderson/BoundaryLiteral.lean) states `matrix_boundary_literal` with the supremum of the normalized residual root limsups, the original matrix eigenvalue equations and cosine moments. [BoundaryTheorem.lean](../formal/Anderson/BoundaryTheorem.lean) proves `matrix_boundary_uniform`, `matrix_boundary_attains`, and the strict and equality alternatives for the supremum.
+- [GeneralFourier.lean](../formal/Anderson/GeneralFourier.lean), [GeneralStorage.lean](../formal/Anderson/GeneralStorage.lean) and [GeneralEnergy.lean](../formal/Anderson/GeneralEnergy.lean) build the certificate and its energy estimates. [BoundaryCeiling.lean](../formal/Anderson/BoundaryCeiling.lean) gives the common ceiling.
+- [GeneralGram.lean](../formal/Anderson/GeneralGram.lean) and [GeneralLimit.lean](../formal/Anderson/GeneralLimit.lean) give Gram independence and the full-rank limit of the span. [BoundaryRigidity.lean](../formal/Anderson/BoundaryRigidity.lean) extracts exact edges from a finite segment, [BoundaryFinite.lean](../formal/Anderson/BoundaryFinite.lean) establishes the stationary orbit, and [BoundaryFixedBlock.lean](../formal/Anderson/BoundaryFixedBlock.lean) proves `matrix_boundary_energy_block` at $N=m+d+3$. [BoundaryRate.lean](../formal/Anderson/BoundaryRate.lean) converts this bound into geometric and raw-residual estimates.
+- [BoundarySpectralExtract.lean](../formal/Anderson/BoundarySpectralExtract.lean) obtains the weights from the restricted isometry. [BoundarySpectralRealize.lean](../formal/Anderson/BoundarySpectralRealize.lean) constructs the real orbit from the weights, and [BoundaryAttain.lean](../formal/Anderson/BoundaryAttain.lean) proves the startup and all-step projection identities.
+- [BoundaryExampleCore.lean](../formal/Anderson/BoundaryExampleCore.lean), [BoundaryExample.lean](../formal/Anderson/BoundaryExample.lean), [BoundaryExampleScales.lean](../formal/Anderson/BoundaryExampleScales.lean) and [Boundary.lean](../formal/Anderson/Boundary.lean) verify the three-dimensional example, including its strict worst-case factor and seven-step energy block. The explicit four-dimensional certificate, its connection to AA(1), the fourth-root bound and the rational cycle are in [Certificate.lean](../formal/Anderson/Certificate.lean), [Iteration.lean](../formal/Anderson/Iteration.lean), [Asymptotic.lean](../formal/Anderson/Asymptotic.lean) and [FourCycle.lean](../formal/Anderson/FourCycle.lean). Proposition 4 uses a shorter quadratic estimate with the same loss constant.
 
-The toolchain is Lean 4.36.0 with Mathlib pinned to `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. The axiom reports for the main general statements and the four-dimensional estimate contain `propext`, `Classical.choice` and `Quot.sound`. Build and inspection commands appear in the [repository README](../README.md).
+The toolchain is Lean 4.36.0 with Mathlib pinned to `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. The axiom reports for the main results list `propext`, `Classical.choice` and `Quot.sound`. Build and inspection commands appear in the [repository README](../README.md).
 
 ## References
 
